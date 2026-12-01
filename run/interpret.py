@@ -5,6 +5,11 @@
     python run/interpret.py --top 5 --keep  # more episodes; leave the serving deployment up
     python run/interpret.py --dry-run       # write the requests only
 
+Which detections are sent: a subset of what od flagged. Stage 2 merges od's flagged hours into episodes
+ranked by their highest score; this stage sends the top --top episodes per file (default 3, a review budget;
+Stage 2 writes every episode) and, for each, only its highest-scoring hour. Only `anomaly` is sent as a
+detection; ordinary hours go in only as references.
+
 No label or report is read: the agent gets what Stages 1 and 2 found, and the input data. For each
 episode (Stage 2's eval_out/review/review.json):
 1. Window: the episode's highest-scoring hour (360 rows, the 7 channels, as od scored it).
@@ -183,7 +188,7 @@ def ask(session: str, body: dict) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--top", type=int, default=3, help="episodes per file (at most Stage 2's --top)")
+    ap.add_argument("--top", type=int, default=3, help="episodes per file")
     ap.add_argument("--keep", action="store_true", help="leave the serving deployment running")
     ap.add_argument("--dry-run", action="store_true", help="write the requests, call nothing")
     args = ap.parse_args()

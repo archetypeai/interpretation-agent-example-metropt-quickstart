@@ -14,8 +14,9 @@
   - `od`, **Label-Free Anomaly Discovery**, in **batch**: scores every hour of a file against
     the file's other hours (Omega 1.5 embeddings plus 7 statistics per channel, fused into a
     Local Outlier Factor). No labels, no normal reference, nothing trained ahead of time.
-  - `interpretation-agent`, the **Interpretation Agent**, in **serving**: one request per
-    episode, answered in a few seconds with an explanation that quotes measured figures.
+  - `interpretation-agent`, the **Interpretation Agent**, in **serving**: one request for each
+    of the top 3 episodes per file (9 of the 21 episodes `od` flagged), answered in a few seconds
+    with an explanation that quotes measured figures.
 - **Data:** [MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset) (UCI,
   CC BY 4.0), the air-production unit of a Porto metro train: 7 analog sensors every 10 s,
   three 3-week stretches, and 4 air leaks in the operator's maintenance reports.
@@ -55,7 +56,9 @@ flowchart LR
   level and spread against the file's usual hour, as a robust z, and how much of the hour the
   compressor runs and is loaded. No label is read. For leak #1 it reports "DV_pressure level
   +101, H1 level −22, TP2 level +20; running 100%, loaded 85%".
-- **The Interpretation Agent explains that finding.** It is given the hour, a typical hour of
+- **Only the top 3 episodes per file go to the Interpretation Agent,** ranked by their highest
+  hour score: a subset of what `od` flagged, sized for review (Stage 3 says how they are chosen).
+- **The Interpretation Agent explains that finding.** It is given the episode's highest-scoring hour, a typical hour of
   the same file, what stands out and what the channels measure, and answers with an
   explanation measured against the typical hour. That is the agent's contract: the detection
   findings come from an upstream agent (Anomaly Discovery, Operational State Monitoring), and
@@ -173,7 +176,31 @@ python run/interpret.py --top 5          # more
 python run/interpret.py --dry-run        # write the requests only
 ```
 
-For each episode, one request to the Interpretation Agent:
+**Which detections are sent: a subset of what `od` flagged.**
+
+1. `od` labels each hour `anomaly` or `normal` with its own threshold, a score over 1.5 (Stage 1).
+2. Stage 2 merges flagged hours that follow each other into **episodes** and ranks the episodes by their
+   highest hour score.
+3. Stage 3 sends the **top 3 episodes per file**, and for each only its **highest-scoring hour**.
+
+| file | hours flagged by `od` | episodes | sent to the Interpretation Agent |
+|---|---|---|---|
+| A | 55 | 9 | 3 |
+| B | 27 | 7 | 3 |
+| C | 18 | 5 | 3 |
+| total | 100 | 21 | 9 |
+
+- **Why 3:** it isn't learned from the data. It's a review budget: 9 explanations a person can read and
+  check against the maintenance reports in Stage 4. Ranking by score puts the likeliest faults first: both
+  reported leaks are in the top 3 of their file (A #2 and B #1).
+- **Why one hour per episode:** an episode is one event. Its highest-scoring hour is where it differs most
+  from the rest of the file, and one request per episode keeps the explanations one-to-one with the events.
+- **Only `anomaly` is sent as a detection.** No ordinary hour is sent to be explained, so this example does
+  not test whether the agent would call an ordinary hour ordinary. Ordinary hours only go in as references
+  (below). Stage 3b sends one of these hours again, five times, with more context each time.
+- **To send more:** `python run/interpret.py --top 5` (15 requests), or `--top 9` for every episode (21).
+
+For each episode sent, one request to the Interpretation Agent:
 
 | part of the request | what goes in | from |
 |---|---|---|

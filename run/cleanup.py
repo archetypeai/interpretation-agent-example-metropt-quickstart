@@ -36,6 +36,13 @@ def gone(method: str, path: str, body=None) -> bool:
         return False
 
 
+def listed(path: str) -> list:
+    try:
+        return od_api.list_all(path)
+    except SystemExit:
+        return []
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--state", type=Path, help="one state file; default: Stage 3's, then Stage 1's")
@@ -59,14 +66,14 @@ def clean(state: Path, yes: bool) -> int:
     if st.get("endpoint") and st["endpoint"] != od_api.root():
         raise SystemExit(f"{rel(args.state)} is for {st['endpoint']}, not {od_api.root()}")
 
+    deployments = {st["deployment"]} if st.get("deployment") else set()
+    if st.get("package"):   # every deployment of the package, not only the last one recorded
+        deployments |= {d["id"] for d in listed(f"/agents/deployments?package_id={st['package']}")
+                        if d.get("package_id", st["package"]) == st["package"]}
     sessions = {r["session"] for r in st.get("runs", {}).values() if r.get("session")}
-    if st.get("deployment"):
-        try:
-            sessions |= {s["id"] for s in od_api.list_all(f"/agents/sessions?deployment_id={st['deployment']}")
-                         if s.get("deployment_id", st["deployment"]) == st["deployment"]}
-        except SystemExit:
-            pass
-    plan = [*(("session", s) for s in sorted(sessions)), ("deployment", st.get("deployment")),
+    for d in deployments:
+        sessions |= {s["id"] for s in listed(f"/agents/sessions?deployment_id={d}") if s.get("deployment_id", d) == d}
+    plan = [*(("session", s) for s in sorted(sessions)), *(("deployment", d) for d in sorted(deployments)),
             ("package", st.get("package")), ("blueprint", st.get("blueprint")), ("project", st.get("project"))]
     plan = [(k, v) for k, v in plan if v]
     for kind, oid in plan:
@@ -78,12 +85,12 @@ def clean(state: Path, yes: bool) -> int:
     ok = True
     for kind, oid in plan:
         if kind == "session":
-            s = od_api.request("GET", f"/agents/sessions/{oid}") if gone("GET", f"/agents/sessions/{oid}") else {}
-            if s.get("status") in {"pending", "running", "paused"}:
+            if od_api.status_of(f"/agents/sessions/{oid}") in {"pending", "running", "paused"}:
                 gone("POST", f"/agents/sessions/{oid}/cancel", {})
             done = gone("DELETE", f"/agents/sessions/{oid}")
         elif kind == "deployment":
-            gone("POST", f"/agents/deployments/{oid}/stop", {})
+            if od_api.status_of(f"/agents/deployments/{oid}") not in {None, "stopped", "failed"}:
+                gone("POST", f"/agents/deployments/{oid}/stop", {})
             done = gone("DELETE", f"/agents/deployments/{oid}")
         elif kind == "package":
             done = gone("DELETE", f"/agents/packages/{oid}")
