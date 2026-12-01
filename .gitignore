@@ -1,0 +1,11 @@
+# API credentials
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+
+# Platform ids of your own run (out/discover_state.json, out/interpret_state.json): per account and deployment
+out/

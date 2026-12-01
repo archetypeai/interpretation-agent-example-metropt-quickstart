@@ -1,0 +1,73 @@
+{
+ "file": "A",
+ "episode": 2,
+ "peak_hour": "Sat Apr 18 02:15",
+ "episode_span": "Sat Apr 18 01:15 -> Sun Apr 19 01:15 (24 h)",
+ "steps": [
+  {
+   "step": "1",
+   "name": "data only",
+   "adds": "the hour; plain channel descriptions; generic states; no reference",
+   "answer": "The system operated as an anomaly for the full hour (rows 0-359), characterized by significant variability across all monitored parameters. The pressure at the compressor (TP2) varied between a mean of 8.54 bar with a spread of 0.72 bar, while the pressure at the pneumatic panel (TP3) remained stable near 8.75 bar. The pressure drop across the cyclonic separator filter (H1) averaged -0.009 bar, and the air-dryer tower discharge pressure (DV_pressure) averaged 1.89 bar. The downstream reservoir pressure (Reservoirs) held steady at 8.75 bar, and the compressor oil temperature (Oil_temperature) averaged 74.25\u00b0C. The motor current (Motor_current) averaged 5.63 A. Since no healthy baseline is available, the anomaly is defined by this hour's operation differing from typical patterns. The operator should review historical data to identify the specific deviations in TP2 and Motor_current that distinguish this hour from the norm.",
+   "checks": {
+    "quotes a reference level": null,
+    "reads DV_pressure as wrong under load": false,
+    "calls DV_pressure normal": false
+   },
+   "prompt_tokens": 6885,
+   "seconds": 2.8
+  },
+  {
+   "step": "2",
+   "name": "+ reference",
+   "adds": "a typical hour of the same file as `normal`",
+   "answer": "The system is operating as an **anomaly** during the hour from 02:15:40 to 03:15:30 on 2020-04-18. This deviation is evidenced by the pressure signals at the compressor (TP2) and the pneumatic panel (TP3), which exhibit a distinct oscillatory cycle with a period of approximately 11.9 rows (roughly 119 seconds). Specifically, TP3 shows a peak-to-trough variation of 0.036 bar, while the downstream Reservoirs pressure mirrors this behavior with a similar period and a 0.036 bar peak-to-trough spread. The Oil_temperature (Oil_temperature) also cycles with a period of 11.9 rows, though with a larger amplitude of 0.36 degrees Celsius. These synchronized periodic variations across the pressure and temperature channels distinguish this hour from the typical steady-state operation of the compressor. The operator should inspect the pneumatic system and reservoir valves for mechanical sticking or control loop instability that could cause such regular pressure surges.",
+   "checks": {
+    "quotes a reference level": false,
+    "reads DV_pressure as wrong under load": false,
+    "calls DV_pressure normal": false
+   },
+   "prompt_tokens": 16887,
+   "seconds": 4.4
+  },
+  {
+   "step": "3",
+   "name": "+ command/response",
+   "adds": "Motor_current as the load signal, DV_pressure as its response",
+   "answer": "The system is operating in an **anomaly** state, characterized by the compressor running continuously without cycling. The compressor motor current (Motor_current) averages 5.63 A, which is significantly higher than the normal baseline mean of 1.44 A, indicating the motor is running offloaded rather than cycling between loaded and unloaded states. Consequently, the air dryer discharge pressure (DV_pressure) remains elevated at a mean of 1.89 bar, compared to the normal baseline mean of -0.02 bar, as the dryer towers do not discharge. This continuous operation occurs at the compressor motor and the air dryer towers. To address this, check the control logic or sensors responsible for switching the compressor between loaded and unloaded modes.",
+   "checks": {
+    "quotes a reference level": true,
+    "reads DV_pressure as wrong under load": false,
+    "calls DV_pressure normal": false
+   },
+   "prompt_tokens": 17277,
+   "seconds": 3.6
+  },
+  {
+   "step": "4",
+   "name": "+ contributing channels",
+   "adds": "the channels that stand out in this hour",
+   "answer": "The system is currently in an **anomaly** state, characterized by the air dryer discharge pressure (DV_pressure) responding to the compressor motor current (Motor_current) when it should not. Specifically, the air dryer discharge pressure (DV_pressure) is moving 1.089 units per unit of command, whereas in the healthy baseline it does not move with its command at all. This indicates the air dryer is discharging or pressurizing while the compressor is running, a condition that typically should not occur. To resolve this, check the air dryer tower discharge valves and control logic to ensure they are properly closed during compressor loading.",
+   "checks": {
+    "quotes a reference level": false,
+    "reads DV_pressure as wrong under load": true,
+    "calls DV_pressure normal": false
+   },
+   "prompt_tokens": 6240,
+   "seconds": 2.1
+  },
+  {
+   "step": "5",
+   "name": "+ what stands out",
+   "adds": "the anomaly and normal definitions say what stands out (Stage 3's request)",
+   "answer": "The system experienced an anomaly during the hour from 02:15 to 03:15 on 2020-04-18. The air dryer discharge pressure (DV_pressure) rose to a mean of 1.89 bar, significantly higher than the usual -0.02 bar, while the pressure drop at the cyclonic separator filter (H1) fell to -0.01 bar compared to the usual 8.23 bar. Additionally, the pressure at the compressor outlet (TP2) increased to 8.54 bar, far above the typical 0.70 bar. These deviations indicate the equipment operated outside its normal parameters, with the air dryer towers pressurizing inappropriately and the filter experiencing a negative pressure drop. The operator should inspect the air dryer discharge valves and the cyclonic separator filter for blockages or malfunction.",
+   "checks": {
+    "quotes a reference level": true,
+    "reads DV_pressure as wrong under load": true,
+    "calls DV_pressure normal": false
+   },
+   "prompt_tokens": 20102,
+   "seconds": 4.0
+  }
+ ]
+}
