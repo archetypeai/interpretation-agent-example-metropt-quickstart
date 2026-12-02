@@ -1,4 +1,4 @@
-# Label-Free Anomaly Discovery and the Interpretation Agent on a metro train's air compressor: quickstart
+# The Label-Free Anomaly Discovery Agent and the Interpretation Agent on a metro train's air compressor: quickstart
 
 > You have three weeks of sensor data from one machine. Nobody has labelled it, and nobody
 > knows whether anything went wrong in it. The **Label-Free Anomaly Discovery Agent** finds
@@ -11,11 +11,11 @@
 
 - **What:** two Archetype AI platform agents in a row, through **Agent Lifecycle 2.0**
   (project → blueprint → package → deployment → session):
-  - `od`, **Label-Free Anomaly Discovery**, in **batch**: scores every hour of a file against
+  - the **Label-Free Anomaly Discovery Agent** (blueprint `od`), in **batch**: scores every hour of a file against
     the file's other hours (Omega 1.5 embeddings plus 7 statistics per channel, fused into a
     Local Outlier Factor). No labels, no normal reference, nothing trained ahead of time.
-  - `interpretation-agent`, the **Interpretation Agent**, in **serving**: one request for each
-    of the top 3 episodes per file (9 of the 21 episodes `od` flagged), answered in a few seconds
+  - the **Interpretation Agent** (blueprint `interpretation-agent`), in **serving**: one request for each
+    of the top 3 episodes per file (9 of the 21 episodes the Label-Free Anomaly Discovery Agent flagged), answered in a few seconds
     with an explanation that quotes measured figures.
 - **Data:** [MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset) (UCI,
   CC BY 4.0), the air-production unit of a Porto metro train: 7 analog sensors every 10 s,
@@ -24,10 +24,10 @@
 
 | stage | what happens | where | time |
 |---|---|---|---|
-| 1 | **Discover:** `od` scores every hour of each file | platform, batch | ~4 min |
+| 1 | **Discover:** the Label-Free Anomaly Discovery Agent scores every hour of each file | platform, batch | ~4 min |
 | 2 | **Review:** flagged hours become episodes; what stands out in each, from the data | your computer | ~1 s |
-| 3 | **Interpret:** the Interpretation Agent explains each episode's highest-scoring hour | platform, serving | ~1 min |
-| 3b | **Context** (optional): one hour sent five times, adding context, to show what each piece does | platform, serving | ~30 s |
+| 3 | **Interpret:** the Interpretation Agent explains each episode's highest-scoring hour | platform, serving | a few minutes to deploy, then ~1 min |
+| 3b | **Context** (optional): one hour sent five times, adding context, to show what each piece does | platform, serving | a few minutes to deploy, then ~30 s |
 | 4 | **Grade:** open the maintenance reports; compare the episodes and the explanations | your computer | ~1 s |
 
 - **Result:** both reported leaks in the data are found (leak #4 is the top-ranked hour of
@@ -37,31 +37,31 @@
   for the four unreported episodes with the same signature. No explanation calls an episode
   normal.
 - **This builds on** [label-free-anomaly-discovery-agent-example-metropt-quickstart](https://github.com/archetypeai/label-free-anomaly-discovery-agent-example-metropt-quickstart),
-  which covers how the input files were made (its Stages 0–1) and `od` in more depth. The
+  which covers how the input files were made (its Stages 0–1) and the Label-Free Anomaly Discovery Agent in more depth. The
   prepared files are included here, so nothing needs downloading.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    D["data/prepared/<br/>3 files, 7 channels, 10 s"] --> S1["Stage 1: Discover<br/><b>od</b> (batch)<br/>a score per hour"]
+    D["data/prepared/<br/>3 files, 7 channels, 10 s"] --> S1["Stage 1: Discover<br/><b>Label-Free Anomaly<br/>Discovery Agent</b> (batch)<br/>a score per hour"]
     S1 --> S2["Stage 2: Review<br/>episodes, and what stands out<br/>(your computer)"]
-    S2 --> S3["Stage 3: Interpret<br/><b>interpretation-agent</b> (serving)<br/>an explanation per episode"]
+    S2 --> S3["Stage 3: Interpret<br/><b>Interpretation Agent</b> (serving)<br/>an explanation per episode"]
     S3 --> S4["Stage 4: Grade<br/>against the maintenance reports<br/>(your computer)"]
     R[("maintenance reports<br/>(common.REPORTS)")] -.->|read only here| S4
 ```
 
-- **`od` says *that* an hour is unusual, not *why*.** It returns a score and a label per hour.
+- **The Label-Free Anomaly Discovery Agent says *that* an hour is unusual, not *why*.** It returns a score and a label per hour.
 - **Stage 2 finds what stands out, from the data alone.** For each episode, every channel's
   level and spread against the file's usual hour, as a robust z, and how much of the hour the
   compressor runs and is loaded. No label is read. For leak #1 it reports "DV_pressure level
   +101, H1 level −22, TP2 level +20; running 100%, loaded 85%".
 - **Only the top 3 episodes per file go to the Interpretation Agent,** ranked by their highest
-  hour score: a subset of what `od` flagged, sized for review (Stage 3 says how they are chosen).
+  hour score: a subset of what the Label-Free Anomaly Discovery Agent flagged, sized for review (Stage 3 says how they are chosen).
 - **The Interpretation Agent explains that finding.** It is given the episode's highest-scoring hour, a typical hour of
   the same file, what stands out and what the channels measure, and answers with an
   explanation measured against the typical hour. That is the agent's contract: the detection
-  findings come from an upstream agent (Anomaly Discovery, Operational State Monitoring), and
+  findings come from an upstream agent (here the Label-Free Anomaly Discovery Agent), and
   the Interpretation Agent interprets them. It does not search the data for a pattern on its
   own; [Stage 3b](#stage-3b-context-optional) shows the difference.
 - **The maintenance reports are read only in Stage 4.**
@@ -104,10 +104,10 @@ pip install -r requirements.txt          # numpy, pandas; the platform calls use
 cp .env.example .env                     # then fill in ATAI_API_KEY and ATAI_API_ENDPOINT
 ```
 
-- **One deployment for both agents.** Use a key for a deployment that serves both `od` and
-  `interpretation-agent`; as of 2026-12-01 that is Dev, `https://platform.dev.u1.archetypeai.app/api`.
+- **Endpoint:** `https://platform.u1.archetypeai.app/api`, with your Archetype AI API key. It serves
+  both `od` and `interpretation-agent`.
 - **`.env` wins over** `ATAI_API_KEY` / `ATAI_API_ENDPOINT` exported in your shell. Every
-  platform script prints the endpoint and the key's last 4 characters it uses.
+  platform script prints the endpoint it uses and the key's last 4 characters.
 - **Before your first run,** move `eval_out/` aside if you want to compare your outputs with
   ours; every stage writes there. Platform ids go to `out/`, which is not in the repo.
 
@@ -123,19 +123,18 @@ python run/discover.py
 
 In the project `Interpretation Agent MetroPT quickstart` (reused if it exists): a copy of
 `od` with this example's values (the `timestamp` column, the 7 channels, windows of 360 rows,
-one hour, at step 360), packaged, deployed as `batch`, and one session per file. `od` fits its
+one hour, at step 360), packaged, deployed as `batch`, and one session per file. The Label-Free Anomaly Discovery Agent fits its
 detector on each file's own windows and scores the same windows.
 
 **Expect:**
 
 ```
 A: 401 windows, 26 invalid (cross a gap), 55 over 1.5; 133 s -> eval_out/discover/od-metropt_A.csv
-B: 409 windows, 33 invalid (cross a gap), 27 over 1.5; 11 s -> eval_out/discover/od-metropt_B.csv
+B: 409 windows, 33 invalid (cross a gap), 27 over 1.5; 1 s -> eval_out/discover/od-metropt_B.csv
 C: 423 windows, 29 invalid (cross a gap), 18 over 1.5; 113 s -> eval_out/discover/od-metropt_C.csv
 ```
 
-On Dev these are the same labels as the original quickstart's run on production, with scores
-within 0.02. **Writes:** `eval_out/discover/od-metropt_{A,B,C}.csv`
+**Writes:** `eval_out/discover/od-metropt_{A,B,C}.csv`
 (`finish_timestamp, start_timestamp, predicted_label, invalid, anomaly_score`).
 
 ### Stage 2: Review
@@ -152,14 +151,17 @@ the compressor runs and runs under load (from `Motor_current`). No label or repo
 **Expect** (the first episodes of each file):
 
 ```
-=== File A: 375 hours scored; 55 flagged (score over 1.5) in 9 episodes; usually the compressor runs 32% of an hour, under load 7%.
+=== File A: 2020-04-04 to 2020-04-25
+375 hours scored; 55 flagged (score over 1.5) in 9 episodes; usually the compressor runs 32% of an hour, under load 7%.
   1. Sun Apr 12 11:44 -> Sun Apr 12 23:44  12 h  peak 3.88  running 99%, loaded 88%  DV_pressure level +91, TP2 level +22, H1 level -22
   2. Sat Apr 18 01:15 -> Sun Apr 19 01:15  24 h  peak 3.00  running 100%, loaded 85%  DV_pressure level +101, H1 level -22, TP2 level +20
   3. Sun Apr 19 02:42 -> Sun Apr 19 03:42   1 h  peak 2.59  running 48%, loaded 11%  Reservoirs spread +15, TP3 spread +15, H1 spread +3
-=== File B: 376 hours scored; 27 flagged in 7 episodes; usually the compressor runs 49% of an hour, under load 11%.
+=== File B: 2020-07-01 to 2020-07-22
+376 hours scored; 27 flagged (score over 1.5) in 7 episodes; usually the compressor runs 49% of an hour, under load 11%.
   1. Wed Jul 15 00:20 -> Wed Jul 15 17:20  17 h  peak 5.25  running 100%, loaded 46%  Motor_current spread -19, H1 level -6, TP2 level +5
   2. Wed Jul 08 17:50 -> Wed Jul 08 19:50   2 h  peak 4.54  running 90%, loaded 38%  TP3 spread +48, Reservoirs spread +48, Reservoirs level -17
-=== File C: 394 hours scored; 18 flagged in 5 episodes; usually the compressor runs 41% of an hour, under load 9%.
+=== File C: 2020-03-01 to 2020-03-22
+394 hours scored; 18 flagged (score over 1.5) in 5 episodes; usually the compressor runs 41% of an hour, under load 9%.
   1. Wed Mar 11 23:49 -> Thu Mar 12 12:49  13 h  peak 4.55  running 94%, loaded 82%  DV_pressure level +64, H1 level -15, TP2 level +12
 ```
 
@@ -176,14 +178,14 @@ python run/interpret.py --top 5          # more
 python run/interpret.py --dry-run        # write the requests only
 ```
 
-**Which detections are sent: a subset of what `od` flagged.**
+**Which detections are sent: a subset of what the Label-Free Anomaly Discovery Agent flagged.**
 
-1. `od` labels each hour `anomaly` or `normal` with its own threshold, a score over 1.5 (Stage 1).
+1. The Label-Free Anomaly Discovery Agent labels each hour `anomaly` or `normal` with its own threshold, a score over 1.5 (Stage 1).
 2. Stage 2 merges flagged hours that follow each other into **episodes** and ranks the episodes by their
    highest hour score.
 3. Stage 3 sends the **top 3 episodes per file**, and for each only its **highest-scoring hour**.
 
-| file | hours flagged by `od` | episodes | sent to the Interpretation Agent |
+| file | hours flagged by the Label-Free Anomaly Discovery Agent | episodes | sent to the Interpretation Agent |
 |---|---|---|---|
 | A | 55 | 9 | 3 |
 | B | 27 | 7 | 3 |
@@ -297,10 +299,10 @@ project, packaged, deployed, one session, each request sent to
 
 ```
 9 episodes to interpret; requests in eval_out/interpret/requests
-  A #1 Sun Apr 12 11:44    5.6 s  DV_pressure, TP2, H1
-  A #2 Sat Apr 18 02:15    4.3 s  DV_pressure, H1, TP2
+  A #1 Sun Apr 12 11:44    4.5 s  DV_pressure, TP2, H1
+  A #2 Sat Apr 18 02:15    4.4 s  DV_pressure, H1, TP2
   …
-  C #3 Fri Mar 06 21:34    9.1 s  DV_pressure, H1, TP2
+  C #3 Fri Mar 06 21:34    9.6 s  DV_pressure, H1, TP2
 stopped deployment dpl_… (--keep leaves it up)
 ```
 
@@ -354,7 +356,7 @@ diff <(jq -S 'del(.request.detection.window, .request.context.references)' eval_
 
 What each answer says:
 
-1. **Data only:** every channel's average ("DV_pressure averaged 1.89 bar"), then "Since no
+1. **Data only:** every channel's average ("(DV_pressure) averaged 1.89 bar"), then "Since no
    healthy baseline is available, the anomaly is defined by this hour's operation differing
    from typical patterns." A summary, not an explanation.
 2. **+ reference:** the agent picks a 2-minute pressure cycle ("a distinct oscillatory cycle
@@ -375,7 +377,8 @@ So the reference alone doesn't help: the agent needs to be told which channels m
 they relate. With that, it measures the finding against the reference and explains it. The
 answers are deterministic (greedy sampling): a rerun gives the same text. The two checks are
 mechanical (a reference hour's channel average quoted to 2 decimals; `DV_pressure` named
-together with a phrase reading it as wrong), so read the answers too:
+together with a phrase reading it as wrong), so read the answers too.
+
 **Writes:** `eval_out/context/context.{md,json}` and `requests/`.
 
 ### Stage 4: Grade
@@ -420,20 +423,20 @@ already gone counts as done, so a rerun finishes an interrupted cleanup.
 
 ## Results
 
-Our run on Dev on 2026-12-01, with a developer key:
+Our run on production on 2026-12-01:
 
 | stage | measure | result |
 |---|---|---|
-| 1 | hours flagged (A / B / C) | 55 / 27 / 18; the same labels as on production, scores within 0.02 |
+| 1 | hours flagged (A / B / C) | 55 / 27 / 18 |
 | 2 | episodes (A / B / C) | 9 / 7 / 5 |
-| 3 | explanations, time per request | 9, 3–9 s |
+| 3 | explanations, time per request | 9, 3–10 s |
 | 4 | leak #1: AUROC, hours flagged, first flag | 0.974; 23 of 23; 2.3 h after the report's start |
 | 4 | leak #4: AUROC, hours flagged, first flag | 0.997; 4 of 4; 13.2 h before the report's start |
 | 4 | explanations reading the leak signature | 5 of the 5 episodes with `DV_pressure` raised (A #1, A #2, C #1–#3); 0 call an episode normal |
 
 ## What this says
 
-- **The two agents divide the work.** `od` finds the unusual hours without any labels; Stage 2
+- **The two agents divide the work.** The Label-Free Anomaly Discovery Agent finds the unusual hours without any labels; Stage 2
   measures what stands out; the Interpretation Agent turns that into an explanation measured
   against a typical hour, in an operator's words, in seconds.
 - **The explanation is only as good as what it is pointed at.** With the data alone, the
@@ -453,7 +456,7 @@ Our run on Dev on 2026-12-01, with a developer key:
 |---|---|
 | `common.py` | paths, the files' dates, the channels, the reports (read by Stage 4 only) |
 | `od_api.py` | a small standard-library client for the Lifecycle 2.0 calls |
-| `run/discover.py` | Stage 1: `od` on the platform, batch |
+| `run/discover.py` | Stage 1: the Label-Free Anomaly Discovery Agent on the platform, batch |
 | `run/review.py` | Stage 2: episodes and what stands out, local |
 | `run/interpret.py` | Stage 3: the Interpretation Agent, serving |
 | `run/context.py` | Stage 3b: one hour with more and more context |

@@ -1,6 +1,6 @@
 {
- "run": "2026-12-01T19:54:41+00:00",
- "endpoint": "https://platform.dev.u1.archetypeai.app",
+ "run": "2026-12-02T05:29:36+00:00",
+ "endpoint": "https://platform.u1.archetypeai.app",
  "episodes": [
   {
    "file": "A",
@@ -24,7 +24,7 @@
     "prompt_tokens": 10971,
     "completion_tokens": 296
    },
-   "seconds": 5.6
+   "seconds": 4.5
   },
   {
    "file": "A",
@@ -48,7 +48,7 @@
     "prompt_tokens": 20102,
     "completion_tokens": 332
    },
-   "seconds": 4.3
+   "seconds": 4.4
   },
   {
    "file": "A",
@@ -72,7 +72,7 @@
     "prompt_tokens": 18683,
     "completion_tokens": 405
    },
-   "seconds": 5.0
+   "seconds": 5.6
   },
   {
    "file": "B",
@@ -96,7 +96,7 @@
     "prompt_tokens": 25093,
     "completion_tokens": 418
    },
-   "seconds": 5.6
+   "seconds": 5.8
   },
   {
    "file": "B",
@@ -119,7 +119,7 @@
     "prompt_tokens": 10499,
     "completion_tokens": 243
    },
-   "seconds": 3.1
+   "seconds": 3.3
   },
   {
    "file": "B",
@@ -166,7 +166,7 @@
     "prompt_tokens": 20082,
     "completion_tokens": 315
    },
-   "seconds": 4.0
+   "seconds": 4.2
   },
   {
    "file": "C",
@@ -190,7 +190,7 @@
     "prompt_tokens": 14794,
     "completion_tokens": 286
    },
-   "seconds": 3.8
+   "seconds": 4.0
   },
   {
    "file": "C",
@@ -214,7 +214,7 @@
     "prompt_tokens": 10968,
     "completion_tokens": 250
    },
-   "seconds": 9.1
+   "seconds": 9.6
   }
  ]
 }
