@@ -54,8 +54,8 @@ flowchart LR
 - **The Label-Free Anomaly Discovery Agent says *that* an hour is unusual, not *why*.** It returns a score and a label per hour.
 - **Stage 2 finds what stands out, from the data alone.** For each episode, every channel's
   level and spread against the file's usual hour, as a robust z, and how much of the hour the
-  compressor runs and is loaded. No label is read. For leak #1 it reports "DV_pressure level
-  +101, H1 level −22, TP2 level +20; running 100%, loaded 85%".
+  compressor runs and is loaded. No label is read. For leak #1 it reports "running 100%,
+  loaded 85%  DV_pressure level +101, H1 level -22, TP2 level +20".
 - **Only the top 3 episodes per file go to the Interpretation Agent,** ranked by their highest
   hour score: a subset of what the Label-Free Anomaly Discovery Agent flagged, sized for review (Stage 3 says how they are chosen).
 - **The Interpretation Agent explains that finding.** It is given the episode's highest-scoring hour, a typical hour of
@@ -361,9 +361,9 @@ What each answer says:
    from typical patterns." A summary, not an explanation.
 2. **+ reference:** the agent picks a 2-minute pressure cycle ("a distinct oscillatory cycle
    with a period of approximately 11.9 rows") and doesn't mention `DV_pressure`.
-3. **+ command/response:** it compares with the reference ("Motor_current averages 5.63 A …
-   significantly higher than the normal baseline mean of 1.44 A … DV_pressure remains elevated
-   at a mean of 1.89 bar, compared to the normal baseline mean of -0.02 bar"), but reads
+3. **+ command/response:** it compares with the reference ("(Motor_current) averages 5.63 A,
+   which is significantly higher than the normal baseline mean of 1.44 A … (DV_pressure) remains
+   elevated at a mean of 1.89 bar, compared to the normal baseline mean of -0.02 bar"), but reads
    5.63 A as "running offloaded", when ~7 A is loaded.
 4. **+ contributing channels:** the clearest causal statement: "the air dryer discharge
    pressure (DV_pressure) is moving 1.089 units per unit of command, whereas in the healthy
@@ -443,11 +443,12 @@ Our run on production on 2026-12-01:
   answer summarises the hour; with the channels that stand out and how they relate, it says
   what is wrong and quotes the figures ([Stage 3b](#stage-3b-context-optional)).
 - **It explains the signature, not the cause.** For the `DV_pressure` episodes it says the
-  dryer is pressurizing while the compressor is loaded; it doesn't say "air leak". Leak #4's
+  dryer is pressurizing while the compressor is loaded; it never says "leak" for them. It does
+  suggest checking for leaks on two pressure-swing episodes nobody reported (A #3, B #2). Leak #4's
   hour (B #1) looks different in the sensors, and its explanation describes the hour without
   a cause.
 - **Unreported episodes get the same treatment.** Four `DV_pressure` episodes nobody reported
-  (A #1, C #1–#3) are explained exactly like leak #1, which is the point: they are worth a
+  (A #1, C #1–#3) are explained the same way as leak #1, which is the point: they are worth a
   look from someone who knows the machine.
 
 ## Repo layout
