@@ -300,13 +300,21 @@ project, packaged, deployed, one session, each request sent to
 ```
 9 episodes to interpret; requests in eval_out/interpret/requests
   A #1 Sun Apr 12 11:44    4.5 s  DV_pressure, TP2, H1
+    The system is in an anomaly state, characterized by significantly elevated pressures at the
+    compressor outlet and air dryer discharge compared to the usual hour. …
+
   A #2 Sat Apr 18 02:15    4.4 s  DV_pressure, H1, TP2
-  …
+    …
+
+…
   C #3 Fri Mar 06 21:34    9.6 s  DV_pressure, H1, TP2
+    …
+
 stopped deployment dpl_… (--keep leaves it up)
 ```
 
-What it says (all nine in `eval_out/interpret/interpret.md`):
+Each answer is printed under its episode's line as it arrives, wrapped to the terminal (at most 100
+columns). What it says (all nine in `eval_out/interpret/interpret.md`):
 
 | episode | the Interpretation Agent's answer (shortened) |
 |---|---|

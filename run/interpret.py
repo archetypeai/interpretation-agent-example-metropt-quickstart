@@ -205,6 +205,7 @@ def main() -> int:
         return 0
     st = read_json(STATE) if STATE.exists() else {}
     session = setup(st)
+    width = min(shutil.get_terminal_size((100, 20)).columns, 100)
     try:
         for it in items:
             t0 = time.time()
@@ -213,7 +214,9 @@ def main() -> int:
             it["usage"] = reply["response"]["data"].get("usage")
             it["seconds"] = round(time.time() - t0, 1)
             print(f"  {it['file']} #{it['episode']} {it['peak_hour']}  {it['seconds']:5.1f} s  "
-                  f"{', '.join(it['contributing_channels'])}", flush=True)
+                  f"{', '.join(it['contributing_channels'])}")
+            print(textwrap.fill(it["answer"].replace("**", ""), width=width, initial_indent="    ",
+                                subsequent_indent="    ") + "\n", flush=True)
     finally:
         od_api.end_session(session)
         if not args.keep:
@@ -231,21 +234,8 @@ def main() -> int:
         md.append(f"| {it['file']} | #{it['episode']}, {it['episode_span']} | {it['peak_hour']} (score {it['peak_score']}) | "
                   f"{'; '.join(it['stands_out'])} | {it.get('answer', '').replace('|', '/')} |")
     (out / "interpret.md").write_text("\n".join(md) + "\n")
-    print_interpretations(report)
     print(f"wrote {rel(out / 'interpret.md')}, {rel(out / 'interpret.json')}")
     return 0
-
-
-def print_interpretations(report: list[dict]) -> None:
-    """Print each episode's interpretation, so the terminal run shows what the agent said."""
-    width = min(shutil.get_terminal_size((100, 20)).columns, 100)
-    print("\n=== What the Interpretation Agent said ===")
-    for it in report:
-        print(f"\n{it['file']} #{it['episode']}  {it['episode_span']}  (peak {it['peak_hour']}, score {it['peak_score']})")
-        print(f"  stands out: {', '.join(it['contributing_channels'])}")
-        text = it.get("answer", "(no answer)").replace("**", "")
-        print(textwrap.fill(text, width=width, initial_indent="  ", subsequent_indent="  "))
-    print()
 
 
 if __name__ == "__main__":
