@@ -5,8 +5,8 @@
     python run/cleanup.py --yes     # delete it
     python run/cleanup.py --state other_state.json --yes
 
-From the ids in out/interpret_state.json (Stage 3), then out/discover_state.json (Stage 1), in
-the order each one frees the next: sessions
+From the ids in out/interpret_state.json (Stage 3), then out/discover_attr_state.json (Stage 1 with
+--sensor-attribution) and out/discover_state.json (without it), in the order each one frees the next: sessions
 (cancelled first if still going; found from the deployment too, so ones this script
 never recorded go as well), the deployment (stopped first), the package, the copy of od,
 then the project if nothing else is left in it. Uploaded files stay. An id already gone
@@ -37,11 +37,11 @@ def listed(list_fn, **filters) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--state", type=Path, help="one state file; default: Stage 3's, then Stage 1's")
+    ap.add_argument("--state", type=Path, help="one state file; default: Stage 3's, then Stage 1's (with and without --sensor-attribution)")
     ap.add_argument("--yes", action="store_true", help="delete; without it, only list")
     args = ap.parse_args()
-    states = [args.state] if args.state else [p for p in (OUT / "interpret_state.json", OUT / "discover_state.json")
-                                               if p.exists()]
+    states = [args.state] if args.state else [p for p in (OUT / "interpret_state.json", OUT / "discover_attr_state.json",
+                                                          OUT / "discover_state.json") if p.exists()]
     if not states:
         raise SystemExit("nothing to clean up: no state file in out/")
     ok = True
@@ -59,15 +59,17 @@ def clean(state: Path, yes: bool) -> int:
         raise SystemExit(f"{rel(args.state)} is for {st['endpoint']}, not {od_api.root()}")
 
     agents = od_api.agents()
+    packages = {st["package"]} if st.get("package") else set()
+    if st.get("blueprint"):  # every package of the copy: two overlapping runs each build one
+        packages |= {p["id"] for p in listed(agents.packages.list, blueprint_id=st["blueprint"])}
     deployments = {st["deployment"]} if st.get("deployment") else set()
-    if st.get("package"):   # every deployment of the package, not only the last one recorded
-        deployments |= {d["id"] for d in listed(agents.deployments.list, package_id=st["package"])
-                        if d.get("package_id", st["package"]) == st["package"]}
+    for p in packages:      # every deployment of each package, not only the last one recorded
+        deployments |= {d["id"] for d in listed(agents.deployments.list, package_id=p) if d.get("package_id", p) == p}
     sessions = {r["session"] for r in st.get("runs", {}).values() if r.get("session")}
     for d in deployments:
         sessions |= {s["id"] for s in listed(agents.sessions.list, deployment_id=d) if s.get("deployment_id", d) == d}
     plan = [*(("session", s) for s in sorted(sessions)), *(("deployment", d) for d in sorted(deployments)),
-            ("package", st.get("package")), ("blueprint", st.get("blueprint")), ("project", st.get("project"))]
+            *(("package", p) for p in sorted(packages)), ("blueprint", st.get("blueprint")), ("project", st.get("project"))]
     plan = [(k, v) for k, v in plan if v]
     for kind, oid in plan:
         print(f"  {kind:<10} {oid}")

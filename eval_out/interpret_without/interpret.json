@@ -1,6 +1,7 @@
 {
  "run": "2026-12-02T05:29:36+00:00",
  "endpoint": "https://platform.u1.archetypeai.app",
+ "attribution": false,
  "episodes": [
   {
    "file": "A",

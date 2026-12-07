@@ -49,6 +49,14 @@ def output_file(name: str) -> Path:
     return EVAL_OUT / "discover" / f"od-metropt_{name}.csv"
 
 
+WITHOUT = EVAL_OUT / "interpret_without"     # Stage 3's answers without od's attribution (production, 2026-12-01)
+
+
+def has_split(columns) -> bool:
+    """Whether od's output columns hold its per-channel split (discover.py --sensor-attribution)."""
+    return all(f"sensor_score_{c}" in columns for c in CHANNELS)
+
+
 def read_json(path: Path) -> dict:
     if not path.exists():
         raise SystemExit(f"{rel(path)} not found: run the earlier stage first")

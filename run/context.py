@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Stage 3b (optional): Context. How the Interpretation Agent's answer changes with what it is told.
 
-    python run/context.py                      # file A's episode 2: the hour inside reported leak #1
-    python run/context.py --file C --episode 1
+    python run/context.py --sensor-attribution                      # file A's episode 2: the hour inside reported leak #1
+    python run/context.py --sensor-attribution --file C --episode 1
 
 One episode's hour, sent five times. Each request adds one piece of context to the one before:
   1 data only          the hour and the channels as plainly described; "anomaly" and "normal" with
@@ -10,7 +10,8 @@ One episode's hour, sent five times. Each request adds one piece of context to t
   2 + reference        a typical hour of the same file as `normal` (the background state)
   3 + command/response Motor_current described as the compressor's load signal and DV_pressure as
                        its response, which reads zero whenever the compressor is loaded
-  4 + contributing     `contributing_channels`: the channels Stage 2 finds stand out in this hour
+  4 + contributing     `contributing_channels`: the channels that stand out in this hour (od's, with
+                       --sensor-attribution, as Stage 3 sends them; without it, Stage 2's robust-z ones)
   5 + what stands out  the `anomaly` and `normal` definitions say what stands out and the usual duty
                        cycle: Stage 3's request, unchanged
 The window and the reference are the same throughout; only the context changes. Uses Stage 3's
@@ -100,12 +101,14 @@ def main() -> int:
     ap.add_argument("--file", default="A", choices=["A", "B", "C"])
     ap.add_argument("--episode", type=int, default=2, help="Stage 2's episode rank in that file")
     ap.add_argument("--keep", action="store_true", help="leave the serving deployment running")
+    ap.add_argument("--sensor-attribution", action="store_true",
+                    help="od's channels in steps 4 and 5, as Stage 3 sends them (Stage 1 run with the flag)")
     args = ap.parse_args()
     review = read_json(EVAL_OUT / "review" / "review.json")
     eps = [e for e in review[args.file] if e["rank"] == args.episode]
     if not eps or "stands_out" not in eps[0]:
         raise SystemExit(f"no episode {args.episode} with a description in file {args.file}: run run/review.py")
-    item = requests_for(args.file, eps)[0]
+    item = requests_for(args.file, eps, args.sensor_attribution)[0]
     reqs = variants(item["request"])
     out = EVAL_OUT / "context"
     (out / "requests").mkdir(parents=True, exist_ok=True)
@@ -128,7 +131,8 @@ def main() -> int:
         if not args.keep:
             od_api.agents().deployments.stop(st["deployment"])
             print(f"stopped deployment {st['deployment']} (--keep leaves it up)")
-    write_json(out / "context.json", {"file": args.file, "episode": args.episode, "peak_hour": item["peak_hour"],
+    write_json(out / "context.json", {"file": args.file, "episode": args.episode,
+                                      "attribution": args.sensor_attribution, "peak_hour": item["peak_hour"],
                                       "episode_span": item["episode_span"], "steps": rows})
     md = [f"# Context: one hour, five requests (file {args.file}, episode {args.episode}, {item['peak_hour']})", "",
           "The same hour and reference each time; each step adds one piece of context.", "",
