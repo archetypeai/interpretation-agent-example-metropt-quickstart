@@ -10,7 +10,21 @@
    "under_load": 0.88,
    "stands_out": "DV_pressure level +91, TP2 level +22, H1 level -22",
    "start_epoch": 1586691890,
-   "end_epoch": 1586735080
+   "end_epoch": 1586735080,
+   "attribution": {
+    "H1": 0.213,
+    "Motor_current": 0.166,
+    "DV_pressure": 0.166,
+    "TP2": 0.131,
+    "Oil_temperature": 0.118,
+    "TP3": 0.104,
+    "Reservoirs": 0.103
+   },
+   "od_channels": [
+    "H1",
+    "Motor_current",
+    "DV_pressure"
+   ]
   },
   {
    "rank": 2,
@@ -22,7 +36,21 @@
    "under_load": 0.85,
    "stands_out": "DV_pressure level +101, H1 level -22, TP2 level +20",
    "start_epoch": 1587172540,
-   "end_epoch": 1587258930
+   "end_epoch": 1587258930,
+   "attribution": {
+    "Reservoirs": 0.234,
+    "TP3": 0.233,
+    "Oil_temperature": 0.159,
+    "H1": 0.121,
+    "TP2": 0.103,
+    "Motor_current": 0.097,
+    "DV_pressure": 0.053
+   },
+   "od_channels": [
+    "Reservoirs",
+    "TP3",
+    "Oil_temperature"
+   ]
   },
   {
    "rank": 3,
@@ -34,7 +62,20 @@
    "under_load": 0.11,
    "stands_out": "Reservoirs spread +15, TP3 spread +15, H1 spread +3",
    "start_epoch": 1587264140,
-   "end_epoch": 1587267730
+   "end_epoch": 1587267730,
+   "attribution": {
+    "Reservoirs": 0.372,
+    "TP3": 0.371,
+    "Oil_temperature": 0.089,
+    "TP2": 0.082,
+    "Motor_current": 0.066,
+    "H1": 0.054,
+    "DV_pressure": -0.034
+   },
+   "od_channels": [
+    "Reservoirs",
+    "TP3"
+   ]
   },
   {
    "rank": 4,
@@ -46,7 +87,20 @@
    "under_load": 0.12,
    "stands_out": "Reservoirs spread +10, TP3 spread +10, Oil_temperature spread +3",
    "start_epoch": 1586666690,
-   "end_epoch": 1586670280
+   "end_epoch": 1586670280,
+   "attribution": {
+    "Reservoirs": 0.326,
+    "TP3": 0.326,
+    "Oil_temperature": 0.213,
+    "Motor_current": 0.062,
+    "TP2": 0.05,
+    "H1": 0.041,
+    "DV_pressure": -0.018
+   },
+   "od_channels": [
+    "Reservoirs",
+    "TP3"
+   ]
   },
   {
    "rank": 5,
@@ -58,7 +112,20 @@
    "under_load": 0.07,
    "stands_out": "H1 level -5, Reservoirs spread +4, TP3 spread +4",
    "start_epoch": 1586167130,
-   "end_epoch": 1586174320
+   "end_epoch": 1586174320,
+   "attribution": {
+    "Reservoirs": 0.415,
+    "TP3": 0.413,
+    "Oil_temperature": 0.084,
+    "Motor_current": 0.042,
+    "TP2": 0.034,
+    "H1": 0.019,
+    "DV_pressure": -0.007
+   },
+   "od_channels": [
+    "Reservoirs",
+    "TP3"
+   ]
   },
   {
    "rank": 6,
@@ -108,7 +175,21 @@
    "under_load": 0.46,
    "stands_out": "Motor_current spread -19, H1 level -6, TP2 level +5",
    "start_epoch": 1594772430,
-   "end_epoch": 1594833620
+   "end_epoch": 1594833620,
+   "attribution": {
+    "TP2": 0.27,
+    "H1": 0.225,
+    "TP3": 0.151,
+    "Reservoirs": 0.15,
+    "Motor_current": 0.109,
+    "Oil_temperature": 0.095,
+    "DV_pressure": -0.0
+   },
+   "od_channels": [
+    "TP2",
+    "H1",
+    "TP3"
+   ]
   },
   {
    "rank": 2,
@@ -120,7 +201,20 @@
    "under_load": 0.38,
    "stands_out": "TP3 spread +48, Reservoirs spread +48, Reservoirs level -17",
    "start_epoch": 1594230610,
-   "end_epoch": 1594237800
+   "end_epoch": 1594237800,
+   "attribution": {
+    "TP3": 0.348,
+    "Reservoirs": 0.348,
+    "H1": 0.099,
+    "TP2": 0.084,
+    "Motor_current": 0.071,
+    "Oil_temperature": 0.049,
+    "DV_pressure": 0.001
+   },
+   "od_channels": [
+    "TP3",
+    "Reservoirs"
+   ]
   },
   {
    "rank": 3,
@@ -132,7 +226,21 @@
    "under_load": 0.06,
    "stands_out": "TP3 spread +18, Reservoirs spread +18, Reservoirs level -15",
    "start_epoch": 1594688950,
-   "end_epoch": 1594696140
+   "end_epoch": 1594696140,
+   "attribution": {
+    "TP3": 0.286,
+    "Reservoirs": 0.285,
+    "H1": 0.222,
+    "Oil_temperature": 0.119,
+    "Motor_current": 0.066,
+    "TP2": 0.036,
+    "DV_pressure": -0.014
+   },
+   "od_channels": [
+    "TP3",
+    "Reservoirs",
+    "H1"
+   ]
   },
   {
    "rank": 4,
@@ -144,7 +252,21 @@
    "under_load": 0.13,
    "stands_out": "TP3 spread +31, Reservoirs spread +30, Reservoirs level -14",
    "start_epoch": 1594837350,
-   "end_epoch": 1594840940
+   "end_epoch": 1594840940,
+   "attribution": {
+    "TP3": 0.233,
+    "Reservoirs": 0.233,
+    "H1": 0.194,
+    "TP2": 0.164,
+    "Oil_temperature": 0.103,
+    "Motor_current": 0.068,
+    "DV_pressure": 0.003
+   },
+   "od_channels": [
+    "TP3",
+    "Reservoirs",
+    "H1"
+   ]
   },
   {
    "rank": 5,
@@ -156,7 +278,20 @@
    "under_load": 0.12,
    "stands_out": "TP3 spread +11, Reservoirs spread +11, H1 level -2",
    "start_epoch": 1594963730,
-   "end_epoch": 1594974520
+   "end_epoch": 1594974520,
+   "attribution": {
+    "TP3": 0.368,
+    "Reservoirs": 0.368,
+    "TP2": 0.121,
+    "H1": 0.09,
+    "Motor_current": 0.034,
+    "Oil_temperature": 0.016,
+    "DV_pressure": 0.005
+   },
+   "od_channels": [
+    "TP3",
+    "Reservoirs"
+   ]
   },
   {
    "rank": 6,
@@ -188,7 +323,21 @@
    "under_load": 0.82,
    "stands_out": "DV_pressure level +64, H1 level -15, TP2 level +12",
    "start_epoch": 1583970580,
-   "end_epoch": 1584017370
+   "end_epoch": 1584017370,
+   "attribution": {
+    "Reservoirs": 0.175,
+    "TP3": 0.173,
+    "TP2": 0.169,
+    "H1": 0.168,
+    "Motor_current": 0.122,
+    "Oil_temperature": 0.097,
+    "DV_pressure": 0.096
+   },
+   "od_channels": [
+    "Reservoirs",
+    "TP3",
+    "TP2"
+   ]
   },
   {
    "rank": 2,
@@ -200,7 +349,21 @@
    "under_load": 0.77,
    "stands_out": "DV_pressure level +60, H1 level -13, TP2 level +9",
    "start_epoch": 1583903890,
-   "end_epoch": 1583907480
+   "end_epoch": 1583907480,
+   "attribution": {
+    "H1": 0.254,
+    "DV_pressure": 0.185,
+    "TP2": 0.166,
+    "Motor_current": 0.107,
+    "Oil_temperature": 0.103,
+    "Reservoirs": 0.093,
+    "TP3": 0.093
+   },
+   "od_channels": [
+    "H1",
+    "DV_pressure",
+    "TP2"
+   ]
   },
   {
    "rank": 3,
@@ -212,7 +375,21 @@
    "under_load": 0.63,
    "stands_out": "DV_pressure level +33, H1 level -10, TP2 level +8",
    "start_epoch": 1583530470,
-   "end_epoch": 1583537660
+   "end_epoch": 1583537660,
+   "attribution": {
+    "H1": 0.252,
+    "TP2": 0.223,
+    "DV_pressure": 0.148,
+    "Motor_current": 0.103,
+    "Oil_temperature": 0.103,
+    "Reservoirs": 0.086,
+    "TP3": 0.085
+   },
+   "od_channels": [
+    "H1",
+    "TP2",
+    "DV_pressure"
+   ]
   },
   {
    "rank": 4,
@@ -224,7 +401,21 @@
    "under_load": 0.47,
    "stands_out": "DV_pressure level +26, H1 level -6, Oil_temperature spread +6",
    "start_epoch": 1583738190,
-   "end_epoch": 1583741780
+   "end_epoch": 1583741780,
+   "attribution": {
+    "TP2": 0.242,
+    "H1": 0.2,
+    "DV_pressure": 0.168,
+    "Reservoirs": 0.104,
+    "TP3": 0.104,
+    "Oil_temperature": 0.091,
+    "Motor_current": 0.09
+   },
+   "od_channels": [
+    "TP2",
+    "H1",
+    "DV_pressure"
+   ]
   },
   {
    "rank": 5,
@@ -236,7 +427,21 @@
    "under_load": 0.39,
    "stands_out": "DV_pressure level +17, H1 level -5, TP2 level +4",
    "start_epoch": 1583824690,
-   "end_epoch": 1583828280
+   "end_epoch": 1583828280,
+   "attribution": {
+    "DV_pressure": 0.31,
+    "TP2": 0.261,
+    "H1": 0.24,
+    "Reservoirs": 0.074,
+    "TP3": 0.073,
+    "Motor_current": 0.031,
+    "Oil_temperature": 0.011
+   },
+   "od_channels": [
+    "DV_pressure",
+    "TP2",
+    "H1"
+   ]
   }
  ]
 }

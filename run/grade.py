@@ -22,6 +22,10 @@ The only stage that reads the reports (common.REPORTS); the agent never saw them
   signature, DV_pressure above zero while the compressor is loaded, and does it call the hour
   normal? (Word checks on the answer; read the answers in eval_out/interpret/interpret.md.)
 Writes eval_out/grade/grade.json.
+
+When Stage 3 ran with --sensor-attribution, each explanation is graded beside the one without it
+(eval_out/interpret_without/: the same hours, since attribution leaves od's scores alone), each also on
+whether the contributing_channels sent include DV_pressure, with a total per run over the reported episodes.
 """
 from __future__ import annotations
 
@@ -33,7 +37,9 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import EVAL_OUT, FILES, REPORTS, epoch, output_file, read_json, rel, write_json  # noqa: E402
+from collections import defaultdict
+
+from common import EVAL_OUT, FILES, REPORTS, WITHOUT, epoch, output_file, read_json, rel, write_json  # noqa: E402
 
 
 def auroc(pos: np.ndarray, neg: np.ndarray) -> float:
@@ -54,7 +60,9 @@ def reads_leak(text: str) -> bool:
 
 def calls_normal(text: str) -> bool:
     low = text.lower()
-    return any(w in low for w in ("operating normally", "normal state", "no fault", "confirming the compressor is active"))
+    # "in the normal state" names the reference, not a verdict on this hour
+    return any(w in low for w in ("operating normally", "in a normal state", "is in the normal state", "no fault",
+                                  "confirming the compressor is active"))
 
 
 def main() -> int:
@@ -104,24 +112,57 @@ def main() -> int:
             print(f"    {e['rank']}. {e['start']}  {e['hours']:2d} h  peak {e['peak']:.2f}  {tag}")
         result["files"][name] = fr
         print()
-    interp = EVAL_OUT / "interpret" / "interpret.json"
-    if interp.exists():
-        answers = {(e["file"], e["episode"]): e.get("answer", "") for e in read_json(interp)["episodes"]}
-        rows = []
-        print("=== Stage 3's explanations")
+    this = EVAL_OUT / "interpret" / "interpret.json"
+    both = this.exists() and read_json(this).get("attribution") and (WITHOUT / "interpret.json").exists()
+    runs_of = {"with": EVAL_OUT / "interpret", "without": WITHOUT} if both else {"": EVAL_OUT / "interpret"}
+    answers = {k: {(e["file"], e["episode"]): e for e in read_json(p / "interpret.json")["episodes"]}
+               for k, p in runs_of.items() if (p / "interpret.json").exists()}
+    if answers:
+        rows, totals = [], {k: defaultdict(int) for k in answers}
+        yn = lambda v: "yes" if v else "no"
+        print("=== Stage 3's explanations" + (", with and without od's attribution" if both else ""))
         for name, fr in result["files"].items():
             for e in fr["episodes"]:
-                text = answers.get((name, e["rank"]))
-                if text is None:
-                    continue
-                row = {"file": name, "episode": e["rank"], "report": e["report"],
-                       "reads_leak_signature": reads_leak(text), "calls_it_normal": calls_normal(text)}
-                rows.append(row)
                 tag = f"report #{e['report']}" if e["report"] else "not reported"
-                print(f"  {name} #{e['rank']} ({tag}): reads DV_pressure above zero under load: "
-                      f"{'yes' if row['reads_leak_signature'] else 'no'}; calls it normal: "
-                      f"{'yes' if row['calls_it_normal'] else 'no'}")
+                lines, row = [], {"file": name, "episode": e["rank"], "report": e["report"]}
+                for run, got in answers.items():
+                    a = got.get((name, e["rank"]))
+                    if not a:
+                        continue
+                    g = {"reads_leak_signature": reads_leak(a.get("answer", "")),
+                         "calls_it_normal": calls_normal(a.get("answer", ""))}
+                    if both:
+                        g = {"contributing_channels": a["contributing_channels"],
+                             "channels_hold_dv_pressure": "DV_pressure" in a["contributing_channels"]} | g
+                    if run:
+                        row[run] = g
+                    else:
+                        row |= g
+                    lines.append((f"{run}: " if run else "")
+                                 + (f"sent {', '.join(g['contributing_channels'])}; " if both else "")
+                                 + f"reads DV_pressure above zero under load: {yn(g['reads_leak_signature'])}; "
+                                   f"calls it normal: {yn(g['calls_it_normal'])}")
+                    if e["report"]:
+                        t = totals[run]
+                        t["reported episodes"] += 1
+                        t["channels hold DV_pressure"] += bool(g.get("channels_hold_dv_pressure"))
+                        t["reads the leak"] += g["reads_leak_signature"]
+                        t["calls it normal"] += g["calls_it_normal"]
+                if not lines:
+                    continue
+                rows.append(row)
+                if len(lines) == 1 and not both:
+                    print(f"  {name} #{e['rank']} ({tag}): {lines[0]}")
+                else:
+                    print(f"  {name} #{e['rank']} ({tag})" + "".join(f"\n       {x}" for x in lines))
         result["explanations"] = rows
+        if both:
+            result["stage3"] = {k: dict(v) for k, v in totals.items()}
+            print("\n  on the reported episodes:")
+            for k, t in totals.items():
+                n = t["reported episodes"]
+                print(f"  {k + ' attribution':<20} channels hold DV_pressure {t['channels hold DV_pressure']}/{n}; "
+                      f"reads the leak {t['reads the leak']}/{n}; calls it normal {t['calls it normal']}/{n}")
         print()
     write_json(EVAL_OUT / "grade" / "grade.json", result)
     print(f"wrote {rel(EVAL_OUT / 'grade' / 'grade.json')}")
