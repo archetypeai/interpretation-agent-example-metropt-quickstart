@@ -100,7 +100,7 @@ for the table and its caveats.
 git clone https://github.com/archetypeai/interpretation-agent-example-metropt-quickstart.git
 cd interpretation-agent-example-metropt-quickstart
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt          # numpy, pandas; the platform calls use the standard library
+pip install -r requirements.txt          # archetypeai (the official client), numpy, pandas
 cp .env.example .env                     # then fill in ATAI_API_KEY and ATAI_API_ENDPOINT
 ```
 
@@ -464,7 +464,7 @@ Our run on production on 2026-12-01:
 | path | what it is |
 |---|---|
 | `common.py` | paths, the files' dates, the channels, the reports (read by Stage 4 only) |
-| `od_api.py` | a small standard-library client for the Lifecycle 2.0 calls |
+| `od_api.py` | the Lifecycle 2.0 calls, on the official python client ([`archetypeai`](https://github.com/archetypeai/python-client)) |
 | `run/discover.py` | Stage 1: the Label-Free Anomaly Discovery Agent on the platform, batch |
 | `run/review.py` | Stage 2: episodes and what stands out, local |
 | `run/interpret.py` | Stage 3: the Interpretation Agent, serving |

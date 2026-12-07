@@ -151,41 +151,34 @@ def setup(st: dict) -> str:
     if st.get("endpoint") and st["endpoint"] != od_api.root():
         raise SystemExit(f"{rel(STATE)} is for {st['endpoint']}; move it aside to run on {od_api.root()}")
     st["endpoint"] = od_api.root()
+    agents = od_api.agents()
     if "project" not in st:
-        st["project"] = od_api.find_project(PROJECT) or od_api.request(
-            "POST", "/projects", {"name": PROJECT, "description": "Label-Free Anomaly Discovery agent on MetroPT-3"})["id"]
+        st["project"] = od_api.find_project(PROJECT) or od_api.client().projects.create(
+            PROJECT, "Label-Free Anomaly Discovery agent on MetroPT-3")["id"]
     if "blueprint" not in st:
-        found = [b for b in od_api.request("GET", f"/agents/blueprints?project_id={st['project']}&key={BLUEPRINT_KEY}")["data"]
-                 if b.get("blueprint_key") == BLUEPRINT_KEY]
-        st["blueprint"] = found[0]["id"] if found else od_api.request(
-            "POST", "/agents/blueprints/interpretation-agent/copy",
-            {"project_id": st["project"], "blueprint_key": BLUEPRINT_KEY, "name": "Interpretation MetroPT"})["id"]
+        st["blueprint"] = od_api.find_blueprint(st["project"], BLUEPRINT_KEY) or agents.blueprints.copy(
+            "interpretation-agent", st["project"], BLUEPRINT_KEY, name="Interpretation MetroPT")["id"]
     if "package" not in st:
-        st["package"] = od_api.request("POST", "/agents/packages", {
-            "blueprint_ids": [st["blueprint"]], "target": {"kind": "platform"}, "name": "Interpretation MetroPT"})["id"]
+        st["package"] = agents.packages.create(st["blueprint"], name="Interpretation MetroPT")["id"]
     write_json(STATE, st)
-    od_api.wait(f"/agents/packages/{st['package']}", {"ready"}, label=f"package    {st['package']}")
-    if "deployment" not in st or od_api.status_of(f"/agents/deployments/{st['deployment']}") != "ready":
-        st["deployment"] = od_api.request("POST", "/agents/deployments",
-                                          {"package_id": st["package"], "kind": "serving"})["id"]
+    od_api.wait(agents.packages.get, st["package"], {"ready"}, label=f"package    {st['package']}")
+    if "deployment" not in st or od_api.status_of(agents.deployments.get, st["deployment"]) != "ready":
+        st["deployment"] = agents.deployments.create(st["package"], kind="serving")["id"]
         write_json(STATE, st)
-    od_api.wait(f"/agents/deployments/{st['deployment']}", {"ready"}, label=f"deployment {st['deployment']}")
-    session = od_api.request("POST", "/agents/sessions", {"deployment_id": st["deployment"]})["id"]
+    od_api.wait(agents.deployments.get, st["deployment"], {"ready"}, label=f"deployment {st['deployment']}")
+    session = agents.sessions.create(st["deployment"])["id"]
     st.setdefault("runs", {})["serve"] = {"session": session}
     write_json(STATE, st)
-    od_api.wait(f"/agents/sessions/{session}", {"running"}, label=f"session    {session}")
+    od_api.wait(agents.sessions.get, session, {"running"}, label=f"session    {session}")
     return session
 
 
 def ask(session: str, body: dict) -> dict:
-    """One query. A busy (429) or not-ready (503) answer is retried; any other error stops the run."""
-    for attempt in range(6):
-        try:
-            return od_api.request("POST", f"/agents/sessions/{session}/query", body, idempotent=False)
-        except SystemExit as e:
-            if not any(f" -> {c}" in str(e) for c in (429, 503)) or attempt == 5:
-                raise
-            time.sleep(5 * 2 ** attempt)
+    """One query, with the client's sessions.interpret. A busy (429) or not-ready (503) answer is
+    sent again, waiting as the server's Retry-After asks, else 1, 2, 4, … s: about 2 minutes over
+    8 retries. Any other error stops the run."""
+    extra = {k: v for k, v in body.items() if k != "request"}
+    return od_api.agents().sessions.interpret(session, body["request"], max_retries=8, **extra)
 
 
 def main() -> int:
@@ -220,7 +213,7 @@ def main() -> int:
     finally:
         od_api.end_session(session)
         if not args.keep:
-            od_api.request("POST", f"/agents/deployments/{st['deployment']}/stop", {}, idempotent=True)
+            od_api.agents().deployments.stop(st["deployment"])
             print(f"stopped deployment {st['deployment']} (--keep leaves it up)")
     report = [{k: v for k, v in it.items() if k != "request"} for it in items]
     write_json(out / "interpret.json", {"run": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
