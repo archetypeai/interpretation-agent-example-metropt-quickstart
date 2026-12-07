@@ -60,7 +60,9 @@ def reads_leak(text: str) -> bool:
 
 def calls_normal(text: str) -> bool:
     low = text.lower()
-    return any(w in low for w in ("operating normally", "normal state", "no fault", "confirming the compressor is active"))
+    # "in the normal state" names the reference, not a verdict on this hour
+    return any(w in low for w in ("operating normally", "in a normal state", "is in the normal state", "no fault",
+                                  "confirming the compressor is active"))
 
 
 def main() -> int:
