@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Stage 3: Interpret. The Interpretation Agent explains each episode Stage 2 found, in words.
 
-    python run/interpret.py                 # the top 3 episodes of each file
-    python run/interpret.py --top 5 --keep  # more episodes; leave the serving deployment up
-    python run/interpret.py --dry-run       # write the requests only
+    python run/interpret.py --sensor-attribution                 # the top 3 episodes of each file
+    python run/interpret.py --sensor-attribution --top 5 --keep  # more episodes; leave the serving deployment up
+    python run/interpret.py --sensor-attribution --dry-run       # write the requests only
+    python run/interpret.py                                      # Stage 2's robust-z channels instead of od's
 
 Which detections are sent: a subset of what od flagged. Stage 2 merges od's flagged hours into episodes
 ranked by their highest score; this stage sends the top --top episodes per file (default 3, a review budget;
@@ -15,14 +16,18 @@ episode (Stage 2's eval_out/review/review.json):
 1. Window: the episode's highest-scoring hour (360 rows, the 7 channels, as od scored it).
 2. Reference (`normal`): a typical hour of the same file, from the data alone: a low score, with
    the compressor running and loading about as often as the file's median hour.
-3. What stands out in that hour, as Stage 2 measures it (each channel's level and spread as a
-   robust z against the file's usual hour): the top 3 become `contributing_channels` and the
-   `anomaly` definition. This is the detection's finding; the agent explains it.
+3. What stands out in that hour: with --sensor-attribution, the channels od itself says made the peak
+   hour's score (Stage 2 picks them from od's split) become `contributing_channels`, and the `anomaly`
+   definition says what stands out in each (its level or its spread, whichever robust z is further from
+   usual). Without it, Stage 2's top 3 robust-z features (each channel's level and spread against the
+   file's usual hour). This is the detection's finding; the agent explains it.
 4. Sensor metadata from the dataset's description, with Motor_current as the compressor's load
    signal and DV_pressure as its response (it reads zero whenever the compressor is loaded).
 The Interpretation Agent runs as a serving deployment, in the same project and on the same
 deployment as od (ATAI_API_* in .env). Writes eval_out/interpret/interpret.{md,json} and requests/,
-and out/interpret_state.json (deleted by run/cleanup.py).
+and out/interpret_state.json (deleted by run/cleanup.py). Everything but step 3 is the same with and
+without --sensor-attribution, so the two differ only in those two fields: run/compare.py puts this run's
+answers beside the ones without it (eval_out/interpret_without/).
 """
 from __future__ import annotations
 
@@ -73,9 +78,14 @@ def magnitude(z: float) -> str:
     return "far" if abs(z) >= 20 else "much" if abs(z) >= 5 else "somewhat"
 
 
-def standing_out(z: pd.Series) -> tuple[list[str], list[str]]:
-    """Stage 2's top features of an hour, as sentences, and the channels they name."""
-    top = z.reindex(z.abs().sort_values(ascending=False).index)[:SHOW]
+def od_features(z: pd.Series, channels: list[str]) -> list[str]:
+    """For each of od's channels, the feature (level or spread) further from usual."""
+    return [max((f"{c} level", f"{c} spread"), key=lambda f: abs(z[f]) if f in z else -1) for c in channels]
+
+
+def standing_out(z: pd.Series, features: list[str] | None = None) -> tuple[list[str], list[str]]:
+    """An hour's features as sentences, and the channels they name: the given ones, else Stage 2's top 3."""
+    top = z[features] if features else z.reindex(z.abs().sort_values(ascending=False).index)[:SHOW]
     phrases, channels = [], []
     for feature, value in top.items():
         channel, kind = feature.rsplit(" ", 1)
@@ -95,7 +105,7 @@ def records(frame: pd.DataFrame) -> dict:
             "data": {c: [round(float(v), 4) for v in frame[c]] for c in CHANNELS}}
 
 
-def requests_for(name: str, episodes: list[dict]) -> list[dict]:
+def requests_for(name: str, episodes: list[dict], attribution: bool = False) -> list[dict]:
     o = pd.read_csv(output_file(name))
     data = pd.read_csv(prepared_file(name))
     valid = ~o.invalid.astype(str).str.lower().eq("true")
@@ -120,7 +130,9 @@ def requests_for(name: str, episodes: list[dict]) -> list[dict]:
         peak = int(o.anomaly_score[span].idxmax())
         window = data.iloc[peak * WINDOW:(peak + 1) * WINDOW]
         z = ((feats.loc[peak] - med) / iqr).drop(["motor on", "under load"]).dropna()
-        phrases, channels = standing_out(z)
+        if attribution and "od_channels" not in ep:
+            raise SystemExit("no od channels in the review: run run/discover.py --sensor-attribution, then run/review.py")
+        phrases, channels = standing_out(z, od_features(z, ep["od_channels"]) if attribution else None)
         run, load = feats.loc[peak, "motor on"], feats.loc[peak, "under load"]
         anomaly = {"label": "anomaly",
                    "definition": "An hour the anomaly detector found unlike most hours of these three weeks. Against "
@@ -186,9 +198,11 @@ def main() -> int:
     ap.add_argument("--top", type=int, default=3, help="episodes per file")
     ap.add_argument("--keep", action="store_true", help="leave the serving deployment running")
     ap.add_argument("--dry-run", action="store_true", help="write the requests, call nothing")
+    ap.add_argument("--sensor-attribution", action="store_true",
+                    help="od's channels as contributing_channels (Stage 1 run with --sensor-attribution)")
     args = ap.parse_args()
     review = read_json(EVAL_OUT / "review" / "review.json")
-    items = [it for name in FILES for it in requests_for(name, review[name][:args.top])]
+    items = [it for name in FILES for it in requests_for(name, review[name][:args.top], args.sensor_attribution)]
     out = EVAL_OUT / "interpret"
     (out / "requests").mkdir(parents=True, exist_ok=True)
     for it in items:
@@ -217,7 +231,7 @@ def main() -> int:
             print(f"stopped deployment {st['deployment']} (--keep leaves it up)")
     report = [{k: v for k, v in it.items() if k != "request"} for it in items]
     write_json(out / "interpret.json", {"run": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-                                        "endpoint": st["endpoint"], "episodes": report})
+                                        "endpoint": st["endpoint"], "attribution": args.sensor_attribution, "episodes": report})
     md = ["# Interpret: the Interpretation Agent on the episodes Stage 2 found", "",
           "Each row is one episode's highest-scoring hour. The agent got the hour, a typical hour of the same file as "
           "`normal`, and what stands out (as `contributing_channels` and the `anomaly` definition). No label or "

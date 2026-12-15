@@ -241,64 +241,236 @@
    "file": "A",
    "episode": 1,
    "report": null,
-   "reads_leak_signature": true,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "H1",
+     "Motor_current",
+     "DV_pressure"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "DV_pressure",
+     "TP2",
+     "H1"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "A",
    "episode": 2,
    "report": 1,
-   "reads_leak_signature": true,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "Reservoirs",
+     "TP3",
+     "Oil_temperature"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "DV_pressure",
+     "H1",
+     "TP2"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "A",
    "episode": 3,
    "report": null,
-   "reads_leak_signature": false,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "Reservoirs",
+     "TP3"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "Reservoirs",
+     "TP3",
+     "H1"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "B",
    "episode": 1,
    "report": 4,
-   "reads_leak_signature": false,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "TP2",
+     "H1",
+     "TP3"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "Motor_current",
+     "H1",
+     "TP2"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "B",
    "episode": 2,
    "report": null,
-   "reads_leak_signature": false,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "TP3",
+     "Reservoirs"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "TP3",
+     "Reservoirs"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "B",
    "episode": 3,
    "report": null,
-   "reads_leak_signature": false,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "TP3",
+     "Reservoirs",
+     "H1"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "TP3",
+     "Reservoirs"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "C",
    "episode": 1,
    "report": null,
-   "reads_leak_signature": true,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "Reservoirs",
+     "TP3",
+     "TP2"
+    ],
+    "channels_hold_dv_pressure": false,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "DV_pressure",
+     "H1",
+     "TP3"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "C",
    "episode": 2,
    "report": null,
-   "reads_leak_signature": true,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "H1",
+     "DV_pressure",
+     "TP2"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "DV_pressure",
+     "H1",
+     "TP2"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   }
   },
   {
    "file": "C",
    "episode": 3,
    "report": null,
-   "reads_leak_signature": true,
-   "calls_it_normal": false
+   "with": {
+    "contributing_channels": [
+     "H1",
+     "TP2",
+     "DV_pressure"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": false,
+    "calls_it_normal": false
+   },
+   "without": {
+    "contributing_channels": [
+     "DV_pressure",
+     "H1",
+     "TP2"
+    ],
+    "channels_hold_dv_pressure": true,
+    "reads_leak_signature": true,
+    "calls_it_normal": false
+   }
   }
- ]
+ ],
+ "stage3": {
+  "with": {
+   "reported episodes": 2,
+   "channels hold DV_pressure": 0,
+   "reads the leak": 0,
+   "calls it normal": 0
+  },
+  "without": {
+   "reported episodes": 2,
+   "channels hold DV_pressure": 1,
+   "reads the leak": 1,
+   "calls it normal": 0
+  }
+ }
 }

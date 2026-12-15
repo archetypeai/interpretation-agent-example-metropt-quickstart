@@ -15,7 +15,11 @@ No label or report is read. For each file:
    robust z (median and interquartile range over the file's valid hours), and how much of
    the time the compressor runs (Motor_current over 1 A) and runs under load (over 5.5 A;
    per the dataset: ~0 A off, ~4 A running offloaded, ~7 A under load). This is a description of
-   the data, not od's reasoning: od does not say which sensors drove a score.
+   the data, not od's reasoning.
+3. When Stage 1 ran with --sensor-attribution: which channels od itself says made the peak hour's
+   score. Its `sensor_score_<channel>` columns split the score above 1 by channel; each channel's share
+   of it is kept, and od's channels picked from them (positive shares, largest first, until they cover
+   60% of the score above 1, at most 3). Stage 3 can send those as `contributing_channels`.
 Writes eval_out/review/review.md and review.json.
 """
 from __future__ import annotations
@@ -28,11 +32,12 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import CHANNELS, EVAL_OUT, FILES, STEP_S, WINDOW, output_file, prepared_file, rel, write_json  # noqa: E402
+from common import CHANNELS, EVAL_OUT, FILES, STEP_S, WINDOW, has_split, output_file, prepared_file, rel, write_json  # noqa: E402
 
 MOTOR_ON_A = 1.0          # Motor_current above 1 A: the compressor is running
 MOTOR_LOAD_A = 5.5        # above 5.5 A: running under load (~7 A), not offloaded (~4 A)
 SHOW = 3                  # features shown per episode
+OD_COVER = 0.6            # od's channels: the largest positive shares until they cover this much of the score above 1
 
 
 def window_features(name: str, o: pd.DataFrame) -> pd.DataFrame:
@@ -59,6 +64,23 @@ def episodes(o: pd.DataFrame) -> list[list[int]]:
     return out + ([cur] if cur else [])
 
 
+def attribution(o: pd.DataFrame, i: int) -> pd.Series:
+    """od's split of window i's score above 1, as each channel's share of it, largest first."""
+    s = pd.Series([o[f"sensor_score_{c}"][i] for c in CHANNELS], index=CHANNELS, dtype=float)
+    return (s / (o.anomaly_score[i] - 1)).sort_values(ascending=False)
+
+
+def od_channels(share: pd.Series) -> list[str]:
+    """The channels od says drove the score: positive shares, largest first, until OD_COVER of it, at most SHOW."""
+    out, total = [], 0.0
+    for c, x in share.items():
+        if x <= 0 or len(out) == SHOW or total >= OD_COVER:
+            break
+        out.append(c)
+        total += x
+    return out
+
+
 def when(ts: float) -> str:
     return pd.Timestamp(ts, unit="s").strftime("%a %b %d %H:%M")
 
@@ -73,6 +95,7 @@ def main() -> int:
         if not p.exists():
             raise SystemExit(f"{rel(p)} missing: run run/discover.py")
         o = pd.read_csv(p)
+        split = has_split(o.columns)
         valid = ~o.invalid.astype(str).str.lower().eq("true")
         feats = window_features(name, o)
         base = feats[valid]
@@ -83,8 +106,9 @@ def main() -> int:
                 f"{int((o.predicted_label == 'anomaly').sum())} flagged (score over 1.5) in {len(eps)} episodes; "
                 f"usually the compressor runs {med['motor on']:.0%} of an hour, under load {med['under load']:.0%}.\n")
         print(head.replace("## ", "=== ").replace("\n\n", "\n"))
-        md += [head, "| # | from | to | hours | peak score | running | under load | what stands out (robust z vs the usual hour) |",
-               "|---|---|---|---|---|---|---|---|"]
+        md += [head, "| # | from | to | hours | peak score | running | under load | what stands out (robust z vs the usual hour) |"
+               + (" od's channels in the peak hour (share of the score above 1) |" if split else ""),
+               "|---|---|---|---|---|---|---|---|" + ("---|" if split else "")]
         js[name] = []
         for k, e in enumerate(eps[:args.top], 1):
             z = ((feats.loc[e].median() - med) / iqr).drop(["motor on", "under load"]).dropna()
@@ -95,12 +119,20 @@ def main() -> int:
                        motor_on=round(float(feats.loc[e, "motor on"].mean()), 2),
                        under_load=round(float(feats.loc[e, "under load"].mean()), 2), stands_out=stand,
                        start_epoch=int(o.start_timestamp[e[0]]), end_epoch=int(o.finish_timestamp[e[-1]]))
-            js[name].append(row)
             line = (f"{k}. {row['start']} -> {row['end']}  {len(e):2d} h  peak {row['peak']:.2f}  "
                     f"running {row['motor_on']:.0%}, loaded {row['under_load']:.0%}  {stand}")
+            cell = ""
+            if split:
+                share = attribution(o, max(e, key=lambda i: o.anomaly_score[i]))
+                row |= {"attribution": {c: round(float(x), 3) for c, x in share.items()},
+                        "od_channels": od_channels(share)}
+                cell = ", ".join(f"{c} {share[c]:.0%}" for c in row["od_channels"])
+                line += f"\n       od: {cell}"
+                cell = f" {cell} |"
+            js[name].append(row)
             print("  " + line)
             md.append(f"| {k} | {row['start']} | {row['end']} | {len(e)} | {row['peak']:.2f} | "
-                      f"{row['motor_on']:.0%} | {row['under_load']:.0%} | {stand} |")
+                      f"{row['motor_on']:.0%} | {row['under_load']:.0%} | {stand} |{cell}")
         if len(eps) > args.top:
             print(f"  ... {len(eps) - args.top} more episodes")
             md.append(f"\n{len(eps) - args.top} more episodes in review.json.")
