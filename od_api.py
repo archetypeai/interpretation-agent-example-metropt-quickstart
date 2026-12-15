@@ -77,7 +77,7 @@ def agents():
 
 
 def not_found(e: ApiError) -> bool:
-    """The client's ApiError carries no HTTP status; the platform's error code says 404."""
+    """A 404, read from the platform's error code (clients before 26.12.7.0 carry no HTTP status)."""
     return any(isinstance(x, dict) and x.get("code") == "not_found" for x in getattr(e, "errors", None) or [])
 
 
@@ -172,7 +172,10 @@ def download_result(session_id: str) -> bytes:
         raise SystemExit(f"session {session_id}: no results")
     ref = (res[0].get("data") or res[0])["ref"]
     url = root() + ref if ref.startswith("/api/") else root() + "/api" + ref
-    r = client().files.local.requests_download(url)
+    try:
+        r = client().files.local.requests_download(url)
+    except ApiError as e:                        # 26.12.7.0 raises on a non-200
+        raise SystemExit(f"session {session_id}: result download failed: {e}")
     if r.status_code != 200:
         raise SystemExit(f"session {session_id}: result download -> {r.status_code}: {r.text[:300]}")
     return r.content
