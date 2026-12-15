@@ -16,7 +16,7 @@
     "calls DV_pressure normal": false
    },
    "prompt_tokens": 6885,
-   "seconds": 2.8
+   "seconds": 3.1
   },
   {
    "step": "2",
@@ -29,7 +29,7 @@
     "calls DV_pressure normal": false
    },
    "prompt_tokens": 16887,
-   "seconds": 4.3
+   "seconds": 4.4
   },
   {
    "step": "3",
@@ -55,7 +55,7 @@
     "calls DV_pressure normal": false
    },
    "prompt_tokens": 15093,
-   "seconds": 3.9
+   "seconds": 4.0
   },
   {
    "step": "5",
@@ -68,7 +68,7 @@
     "calls DV_pressure normal": false
    },
    "prompt_tokens": 23892,
-   "seconds": 5.2
+   "seconds": 5.4
   }
  ]
 }

@@ -7,10 +7,10 @@
 > hour of the same machine. The operator's maintenance reports are opened only at the end,
 > to grade both.
 
-> **`--sensor-attribution` (Dev only, 2026-12-07).** `od`'s `attribution` value, which splits each
-> hour's score by channel, is on Dev only for now. The stages below run with it and the outputs in
-> `eval_out/` are from Dev; production's answers without it are in `eval_out/interpret_without/`.
-> On a deployment without it, run every stage without the flag.
+> **`--sensor-attribution`** (production as of 2026-12-14). `od`'s `attribution` value splits
+> each hour's score by channel. The stages below run with it and the outputs in `eval_out/` are
+> from production; its answers without it are in `eval_out/interpret_without/`. On a deployment
+> whose `od` lacks the value, run every stage without the flag.
 
 ## TL;DR
 
@@ -120,7 +120,7 @@ cp .env.example .env                     # then fill in ATAI_API_KEY and ATAI_AP
 
 - **Endpoint:** `https://platform.u1.archetypeai.app/api`, with your Archetype AI API key. It serves
   both `od` and `interpretation-agent`. `--sensor-attribution` needs an `od` with the `attribution`
-  value (Dev only, as of 2026-12-07): `GET {endpoint}/agents/blueprints/od` lists it.
+  value (production as of 2026-12-14): `GET {endpoint}/agents/blueprints/od` lists it.
 - **`.env` wins over** `ATAI_API_KEY` / `ATAI_API_ENDPOINT` exported in your shell. Every
   platform script prints the endpoint it uses and the key's last 4 characters.
 - **Before your first run,** move `eval_out/` aside if you want to compare your outputs with
@@ -416,8 +416,8 @@ Stage 2's robust-z channels.
 How much does the answer depend on what the agent is told? One hour (leak #1's), sent five
 times. The window and the reference hour stay the same; each step adds one piece of context to
 the request before it, and step 5 is Stage 3's request above, unchanged. The results below are from
-Dev (2026-12-07), with `--sensor-attribution`. Steps 1–3 don't use the flag; their answers are the
-same, word for word, as production's on 2026-12-01.
+production (2026-12-14), with `--sensor-attribution`. Steps 1–3 don't use the flag; their answers are
+the same, word for word, as production's on 2026-12-01.
 
 What each step's request holds (saved in `eval_out/context/requests/`):
 
@@ -591,7 +591,8 @@ already gone counts as done, so a rerun finishes an interrupted cleanup.
 
 ## Results
 
-Our run on Dev on 2026-12-07, with `--sensor-attribution`; "without" is production on 2026-12-01:
+Our run on production on 2026-12-14, with `--sensor-attribution`; "without" is production on
+2026-12-01. An earlier run on another deployment gave every output and answer word for word the same:
 
 | stage | measure | result |
 |---|---|---|
@@ -641,7 +642,7 @@ Our run on Dev on 2026-12-07, with `--sensor-attribution`; "without" is producti
 | `run/grade.py` | Stage 4: against the maintenance reports, local |
 | `run/cleanup.py` | deletes what Stages 1 and 3 made on the platform |
 | `data/prepared/` | the three input files ([how they were made](https://github.com/archetypeai/label-free-anomaly-discovery-agent-example-metropt-quickstart#stage-1-check-prepare-check-again)) |
-| `eval_out/` | every stage's output from our run (Dev, with `--sensor-attribution`); `eval_out/interpret_without/`: Stage 3 on production without it |
+| `eval_out/` | every stage's output from our run (production, with `--sensor-attribution`); `eval_out/interpret_without/`: Stage 3 on production without it |
 
 ## Licence
 
